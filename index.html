@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#4b4a7a">
+<title>Daily Log</title>
+<style>
+:root{
+  --bg:#f6f5fa; --card:#ffffff; --ink:#1e1d2b; --muted:#6b6a80; --line:#e4e2ee;
+  --accent:#4b4a7a; --accent-ink:#ffffff; --soft:#ebeaf6;
+  --mig:#d9534f; --mig-soft:#fbe9e8; --ok:#2f8f6b; --warn:#b7791f; --warn-soft:#fdf3e1;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12121a; --card:#1c1c28; --ink:#ecebf5; --muted:#9795ad; --line:#2d2d3e;
+    --accent:#8b89d6; --accent-ink:#12121a; --soft:#26263a;
+    --mig:#ef6b66; --mig-soft:#3a2224; --ok:#58c79c; --warn:#e0a94a; --warn-soft:#3a2f1a;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom));}
+body.lock{overflow:hidden}
+#app{max-width:560px;margin:0 auto;padding:0 16px}
+h1{font-size:22px;margin:0}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+h3{font-size:16px;margin:0 0 4px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 0 6px}
+.datenav{display:flex;align-items:center;gap:6px}
+.datenav b{min-width:128px;text-align:center}
+.icon{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;width:38px;height:38px;font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1 1 0}
+label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input[type=time],input[type=text],input[type=date],textarea,select{
+  width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:70px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-size:15px;min-height:38px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.chip.add{border-style:dashed;color:var(--muted)}
+.chip.mig.on{background:var(--mig);border-color:var(--mig);color:#fff}
+.scale{display:grid;gap:6px}
+.scale .chip{padding:8px 0;text-align:center;border-radius:10px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px}
+.stepper output{min-width:34px;text-align:center;font-size:20px;font-weight:600}
+.btn{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;background:var(--accent);color:var(--accent-ink);min-height:46px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.danger{background:var(--mig-soft);color:var(--mig)}
+.btn.block{width:100%}
+.hint{color:var(--muted);font-size:13px}
+.big{font-size:26px;font-weight:700;line-height:1.1}
+.stat{flex:1 1 40%;background:var(--soft);border-radius:12px;padding:10px 12px}
+.stat .hint{margin-top:2px}
+.meal{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.meal:last-child{border-bottom:0}
+.meal .t{font-variant-numeric:tabular-nums;color:var(--muted);min-width:46px}
+.meal .x{margin-left:auto;border:0;background:none;color:var(--muted);font-size:20px;padding:0 6px}
+.tag{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 7px;font-size:12px;margin:3px 4px 0 0;color:var(--muted)}
+.banner{background:var(--mig-soft);border:1px solid var(--mig);border-radius:14px;padding:12px;margin:8px 0;display:flex;gap:10px;align-items:center}
+.banner span{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:20}
+nav .in{display:flex;max-width:560px;width:100%;align-items:center;gap:2px}
+nav button.tab{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.tab span{font-size:20px;line-height:1}
+nav button.tab.on{color:var(--accent);font-weight:700}
+nav button.fab{flex:0 0 auto;margin:-26px 6px 0;background:var(--mig);color:#fff;border:0;border-radius:999px;padding:0 20px;height:54px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(217,83,79,.45)}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(10,10,20,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet-in{background:var(--bg);width:100%;max-width:560px;max-height:94vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-body{overflow-y:auto;padding:12px 16px;-webkit-overflow-scrolling:touch}
+.sheet-foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px}
+.sheet-foot .btn{flex:1}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .dow{font-size:11px;color:var(--muted)}
+.cal button{aspect-ratio:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;padding:0;position:relative}
+.cal button.logged{background:var(--soft)}
+.cal button.m{background:var(--mig);border-color:var(--mig);color:#fff;font-weight:700}
+.cal button.today{outline:2px solid var(--accent)}
+.cal button.blank{visibility:hidden}
+.bars{display:flex;align-items:flex-end;gap:6px;height:84px;margin-top:6px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+.bars i{display:block;width:100%;background:var(--accent);border-radius:5px 5px 0 0;min-height:2px}
+.sig{border-left:4px solid var(--warn);padding-left:12px;margin:12px 0}
+.sig.strong{border-color:var(--mig)}
+.sig .ttl{display:block;font-size:17px}
+.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--warn-soft);color:var(--warn);margin-bottom:3px}
+.sig.strong .pill{background:var(--mig-soft);color:var(--mig)}
+.progress{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 10px}
+.progress i{display:block;height:100%;background:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.linkrow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.linkrow:last-child{border-bottom:0}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media print{
+  nav,.noprint,.top button{display:none!important}
+  body{background:#fff;color:#000;padding:0}
+  .card{border:1px solid #ccc;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="importFile" accept="application/json" hidden>
+<script>
+/* ============================ helpers ============================ */
+const KEY = 'migraine-tracker-v1';
+const pad = n => String(n).padStart(2, '0');
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return fmt(d); };
+const nowTime = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const todayStr = () => fmt(new Date());
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const prettyDate = s => { const d = parse(s); return `${DOW[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`; };
+const fmtHrs = h => h == null ? '–' : `${Math.floor(h)}h ${pad(Math.round((h % 1) * 60))}m`;
+const t12 = t => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${pad(m)}${h < 12 ? 'am' : 'pm'}`; };
+
+const DEFAULT_FOOD_TAGS = ['Caffeine','Alcohol','Chocolate','Aged cheese','Takeaway / MSG','Sugary','Artificial sweetener','Citrus'];
+const DEFAULT_FACTORS = ['Skipped a meal','Bright light / glare','Strong smells','Travel','Period / hormonal','Weather change','Long screen time','Loud noise','Unwell / cold'];
+const SYMPTOMS = ['Nausea','Vomiting','Light sensitivity','Sound sensitivity','Throbbing','One-sided','Dizziness'];
+const PRODROME = ['Food cravings','Yawning','Mood change','Neck stiffness','Thirst','Fatigue'];
+
+function blankDB() { return { sleep: {}, daily: {}, meals: [], migraines: [], settings: { foodTags: [...DEFAULT_FOOD_TAGS], factors: [...DEFAULT_FACTORS] } }; }
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); const b = blankDB(); return { ...b, ...d, settings: { ...b.settings, ...(d.settings || {}) } }; } } catch (e) {}
+  const demo = sampleData(); demo.sample = true; return demo;
+}
+let memoryOnly = false;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { memoryOnly = true; } }
+let db = load();
+
+const sleepHours = s => {
+  if (!s || !s.bed || !s.wake) return null;
+  let d = toMin(s.wake) - toMin(s.bed); if (d <= 0) d += 1440; return d / 60;
+};
+const migDuration = m => {
+  if (m.ongoing || !m.end) return null;
+  const a = new Date(`${m.date}T${m.start}`), b = new Date(`${m.endDate || m.date}T${m.end}`);
+  let h = (b - a) / 36e5; if (h <= 0) h += 24; return h;
+};
+
+/* ============================ analysis ============================ */
+// Earliest warning minute on a migraine day (prodrome time if given and earlier than onset).
+function cutoffFor(date) {
+  const ms = db.migraines.filter(m => m.date === date);
+  if (!ms.length) return null;
+  return Math.min(...ms.map(m => { let c = toMin(m.start); if (m.prodromeTime && toMin(m.prodromeTime) < c) c = toMin(m.prodromeTime); return c; }));
+}
+// Exposures on `date`. cutoff limits meals to those eaten before it. daily:false hides same-day daily factors.
+function exposures(date, cutoff, daily) {
+  const keys = new Set(), avail = { S: false, F: false, D: false };
+  const s = db.sleep[date], hrs = sleepHours(s);
+  if (hrs != null) {
+    avail.S = true;
+    if (hrs < 6) keys.add('S|Slept under 6 hours');
+    if (hrs > 9) keys.add('S|Slept over 9 hours');
+    const bm = toMin(s.bed), bn = bm < 720 ? bm + 1440 : bm;
+    if (bn >= 1470) keys.add('S|Bedtime after 12:30am');
+    if (s.quality && s.quality <= 2) keys.add('S|Poor sleep quality');
+  }
+  const meals = db.meals.filter(m => m.date === date && (cutoff == null || toMin(m.time) < cutoff));
+  if (meals.length) {
+    avail.F = true;
+    meals.forEach(m => (m.tags || []).forEach(t => keys.add('F|' + t)));
+    // longest stretch without eating, from waking (or first meal) until the attack / end of the evening
+    const wake = s && s.wake ? toMin(s.wake) : null;
+    const end = cutoff != null ? cutoff : Math.max(1260, ...meals.map(m => toMin(m.time)));
+    const pts = meals.map(m => toMin(m.time)).filter(t => wake == null || t >= wake);
+    if (wake != null && wake < end) pts.push(wake);
+    pts.sort((x, y) => x - y); pts.push(end);
+    let gap = 0; for (let i = 1; i < pts.length; i++) gap = Math.max(gap, pts[i] - pts[i - 1]);
+    if (gap >= 420) keys.add('F|Long gap between meals (7+ hours)');
+  }
+  const d = db.daily[date];
+  if (daily && d) {
+    avail.D = true;
+    if (d.stress >= 4) keys.add('D|High stress (4–5)');
+    if (d.water != null && d.water <= 3) keys.add('D|Low water (3 glasses or fewer)');
+    if (d.caffeine != null && d.caffeine >= 3) keys.add('D|3+ caffeinated drinks');
+    if (d.exercise === 'Hard') keys.add('D|Hard exercise');
+    if (d.exercise === 'None') keys.add('D|No exercise');
+    (d.factors || []).forEach(f => keys.add('D|' + f));
+  }
+  return { keys, avail };
+}
+const LG = [0, 1, 2];
+function lagLabel(fam, lag) {
+  if (fam === 'S') return ['the night before the attack', 'two nights before the attack', 'three nights before the attack'][lag];
+  if (fam === 'F') return ['that same day, before the attack began', 'the day before the attack', '2 days before the attack'][lag];
+  return ['', 'the day before the attack', '2 days before the attack'][lag];
+}
+const lf = [0]; for (let i = 1; i < 400; i++) lf[i] = lf[i - 1] + Math.log(i);
+const lchoose = (n, k) => (k < 0 || k > n) ? -Infinity : lf[n] - lf[k] - lf[n - k];
+function fisher(a, b, c, d) {      // one-sided: exposure linked to MORE migraines
+  const n = a + b + c + d, K = a + c, N1 = a + b; let p = 0;
+  for (let x = a; x <= Math.min(N1, K); x++) p += Math.exp(lchoose(K, x) + lchoose(n - K, N1 - x) - lchoose(n, N1));
+  return Math.min(1, p);
+}
+function analyse(range) {
+  let days = new Set([...Object.keys(db.sleep), ...Object.keys(db.daily), ...db.meals.map(m => m.date), ...db.migraines.map(m => m.date)]);
+  if (range) days = new Set([...days].filter(d => d >= range[0] && d <= range[1]));
+  days = [...days].sort();
+  const migDays = new Set(db.migraines.map(m => m.date));
+  const nMig = days.filter(d => migDays.has(d)).length;
+  const progress = { days: days.length, attacks: nMig };
+  if (days.length < 14 || nMig < 3) return { ready: false, progress, results: [] };
+
+  const universe = new Set();
+  Object.keys(db.sleep).concat(Object.keys(db.daily), db.meals.map(m => m.date)).forEach(dt => exposures(dt, null, true).keys.forEach(k => universe.add(k)));
+  const res = [];
+  LG.forEach(lag => {
+    const tally = {};
+    days.forEach(d => {
+      const e = addDays(d, -lag), mig = migDays.has(d);
+      const info = exposures(e, lag === 0 && mig ? cutoffFor(d) : null, lag >= 1);
+      universe.forEach(k => {
+        const fam = k[0]; if (!info.avail[fam]) return;
+        if (lag === 0 && fam === 'D') return;
+        const t = tally[k] || (tally[k] = { a: 0, b: 0, c: 0, d: 0 });
+        if (info.keys.has(k)) mig ? t.a++ : t.b++; else mig ? t.c++ : t.d++;
+      });
+    });
+    Object.entries(tally).forEach(([k, t]) => {
+      const E = t.a + t.b, U = t.c + t.d;
+      if (E < 4 || U < 4 || t.a < 2) return;
+      const r1 = t.a / E, r0 = (t.c + 0.5) / (U + 1), rr = r1 / r0, p = fisher(t.a, t.b, t.c, t.d);
+      if (rr < 1.5 || p > 0.2) return;
+      const strong = p < 0.05 && t.a >= 3 && E >= 6;
+      res.push({ key: k, fam: k[0], label: k.slice(2), lag, ...t, E, U, rr, p, strong });
+    });
+  });
+  res.sort((x, y) => x.p - y.p || y.rr - x.rr);
+  // keep the best lag per factor so the list stays readable
+  const seen = new Set(), same = {}, out = [];
+  res.forEach(r => {
+    if (seen.has(r.key)) return; seen.add(r.key);
+    const sig = [r.lag, r.a, r.b, r.c, r.d].join('|');       // identical tallies = the same nights/days
+    if (same[sig]) { same[sig].also.push(r.label); return; }
+    r.also = []; same[sig] = r; out.push(r);
+  });
+  return { ready: true, progress, results: out.slice(0, 8) };
+}
+function summary(range) {
+  const [from, to] = range;
+  const ms = db.migraines.filter(m => m.date >= from && m.date <= to);
+  const durs = ms.map(migDuration).filter(x => x != null);
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const block = [0, 0, 0, 0], wd = [0, 0, 0, 0, 0, 0, 0];
+  ms.forEach(m => { block[Math.floor(toMin(m.start) / 360)]++; wd[parse(m.date).getDay()]++; });
+  const sleeps = Object.entries(db.sleep).filter(([d]) => d >= from && d <= to).map(([, s]) => sleepHours(s)).filter(x => x != null);
+  const medDays = new Set(ms.filter(m => m.meds && m.meds.trim()).map(m => m.date)).size;
+  const helped = { Yes: 0, Partly: 0, No: 0 };
+  ms.forEach(m => { if (m.helped && helped[m.helped] != null) helped[m.helped]++; });
+  return { ms, count: ms.length, days: new Set(ms.map(m => m.date)).size, sev: avg(ms.map(m => +m.severity).filter(Boolean)), dur: avg(durs), aura: ms.filter(m => m.aura).length, block, wd, sleep: avg(sleeps), medDays, helped };
+}
+
+/* ============================ state / ui ============================ */
+const ui = { more: false, sheetMore: false, showTags: false, tab: 'today', date: todayStr(), sheet: null, cal: todayStr().slice(0, 7), newMeal: { time: nowTime(), text: '', tags: [] } };
+const app = document.getElementById('app');
+const S = d => db.sleep[d] || (db.sleep[d] = {});
+const DY = d => db.daily[d] || (db.daily[d] = { factors: [] });
+const chip = (label, on, act, attrs = '', cls = '') => `<button type="button" class="chip ${cls} ${on ? 'on' : ''}" data-act="${act}" ${attrs}>${esc(label)}</button>`;
+
+function render() {
+  const sy = window.scrollY, sh = document.querySelector('.sheet-body'), st = sh ? sh.scrollTop : 0;
+  const views = { today: viewToday, insights: viewInsights, history: viewHistory, more: viewMore, report: viewReport };
+  app.innerHTML = (views[ui.tab] || viewToday)() + tabbar() + (ui.sheet ? sheetHTML() : '');
+  document.body.classList.toggle('lock', !!ui.sheet);
+  window.scrollTo(0, sy);
+  const n = document.querySelector('.sheet-body'); if (n) n.scrollTop = st;
+}
+function tabbar() {
+  const t = (id, ic, name) => `<button class="tab ${ui.tab === id || (id === 'more' && ui.tab === 'report') ? 'on' : ''}" data-act="tab" data-v="${id}"><span>${ic}</span>${name}</button>`;
+  return `<nav class="noprint"><div class="in">${t('today', '🗓', 'Today')}${t('insights', '🔎', 'Insights')}
+    <button class="fab" data-act="openMig">+ Migraine</button>${t('history', '📅', 'History')}${t('more', '⚙︎', 'More')}</div></nav>`;
+}
+
+/* ---------- Today ---------- */
+function sampleBanner() {
+  return db.sample ? `<div class="banner" style="background:var(--warn-soft);border-color:var(--warn)"><span><b>Sample data</b><br><span class="hint">These 30 days are made up so you can see how the app works. Tap “Start fresh” when you are ready to use it for real.</span></span>
+    <button class="btn" data-act="fresh">Start fresh</button></div>` : '';
+}
+function viewToday() {
+  const d = ui.date, isToday = d === todayStr(), s = db.sleep[d] || {}, dy = db.daily[d] || { factors: [] };
+  const hrs = sleepHours(s);
+  const meals = db.meals.filter(m => m.date === d).sort((a, b) => a.time.localeCompare(b.time));
+  const ongoing = db.migraines.filter(m => m.ongoing);
+  const banner = ongoing.map(m => `<div class="banner"><span><b>Migraine in progress</b><br><span class="hint">since ${t12(m.start)} · ${prettyDate(m.date)}</span></span>
+    <button class="btn" data-act="endNow" data-id="${m.id}">Ended</button><button class="btn ghost" data-act="openMig" data-id="${m.id}">Edit</button></div>`).join('');
+  const dayMig = db.migraines.filter(m => m.date === d && !m.ongoing).map(m => `<div class="hint">Migraine logged for this day: ${t12(m.start)}, severity ${m.severity || '–'}</div>`).join('');
+  const nm = ui.newMeal;
+  const sc = (n, cur, act) => `<div class="scale" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => chip(i + 1, cur === i + 1, act, `data-v="${i + 1}"`)).join('')}</div>`;
+  const more = `
+    <label class="f">How rested did you feel this morning? (1 poor – 5 great)</label>${sc(5, s.quality, 'quality')}
+    <label class="f" style="margin-top:14px">Stress today (1 calm – 5 very high)</label>${sc(5, dy.stress, 'stress')}
+    <div class="row" style="margin-top:14px">
+      <div><label class="f">Water (glasses)</label><div class="stepper"><button data-act="step" data-k="water" data-dir="-1">−</button><output>${dy.water == null ? 0 : dy.water}</output><button data-act="step" data-k="water" data-dir="1">+</button></div></div>
+      <div><label class="f">Caffeinated drinks</label><div class="stepper"><button data-act="step" data-k="caffeine" data-dir="-1">−</button><output>${dy.caffeine == null ? 0 : dy.caffeine}</output><button data-act="step" data-k="caffeine" data-dir="1">+</button></div></div>
+    </div>
+    <label class="f" style="margin-top:14px">Exercise</label>
+    <div class="chips">${['None', 'Light', 'Hard'].map(x => chip(x, dy.exercise === x, 'exercise', `data-v="${x}"`)).join('')}</div>
+    <label class="f" style="margin-top:14px">Anything else today?</label>
+    <div class="chips">${db.settings.factors.map(f => chip(f, (dy.factors || []).includes(f), 'factor', `data-v="${esc(f)}"`)).join('')}${chip('+ add', false, 'addFactor', '', 'add')}</div>
+    <label class="f" style="margin-top:14px">Notes</label>
+    <textarea data-field="daily.notes" placeholder="Anything unusual…">${esc(dy.notes || '')}</textarea>`;
+  return `
+  <div class="top"><h1>Daily Log</h1></div>
+  <div class="datenav noprint" style="justify-content:space-between;margin-bottom:6px">
+    <button class="icon" data-act="dateShift" data-n="-1">‹</button>
+    <b style="flex:1">${isToday ? 'Today · ' : ''}${prettyDate(d)}</b>
+    <button class="icon" data-act="dateShift" data-n="1" ${isToday ? 'disabled style="opacity:.35"' : ''}>›</button>
+  </div>
+  ${isToday ? '' : `<p class="hint" style="margin:0 0 8px">Editing a past day. <a href="#" data-act="dateToday" style="color:var(--accent)">Back to today</a></p>`}
+  ${sampleBanner()}${banner}${dayMig}
+
+  <h2>1 · Sleep</h2>
+  <div class="card">
+    <div class="row">
+      <div><label class="f">Went to bed last night</label><input type="time" data-field="sleep.bed" value="${esc(s.bed || '')}"></div>
+      <div><label class="f">Woke up this morning</label><input type="time" data-field="sleep.wake" value="${esc(s.wake || '')}"></div>
+    </div>
+    <p style="margin:10px 0 0">${hrs == null ? '<span class="hint">Fill in both times and I’ll work out the hours.</span>' : '<b>' + fmtHrs(hrs) + '</b> of sleep'}</p>
+  </div>
+
+  <h2>2 · Meals</h2>
+  <div class="card">
+    ${meals.length ? meals.map(m => `<div class="meal"><div class="t">${t12(m.time)}</div><div>${esc(m.text) || '<span class="hint">(no description)</span>'}<div>${(m.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></div><button class="x" data-act="delMeal" data-id="${m.id}" aria-label="Delete">×</button></div>`).join('') : '<p class="hint" style="margin:0 0 4px">Nothing logged yet today. Add each meal or snack when you have it.</p>'}
+    <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px">
+      <div class="chips" style="margin-bottom:10px">${['Breakfast', 'Lunch', 'Dinner', 'Snack'].map(w => chip(w, nm.text === w, 'mealWord', `data-v="${w}"`)).join('')}</div>
+      <div class="row"><div style="flex:0 0 118px"><input type="time" data-nm="time" value="${esc(nm.time)}" aria-label="Time"></div>
+      <div><input type="text" data-nm="text" value="${esc(nm.text)}" placeholder="What did you have?" autocomplete="off" aria-label="Description"></div></div>
+      ${ui.showTags ? `<div class="chips" style="margin-top:10px">${db.settings.foodTags.map(t => chip(t, nm.tags.includes(t), 'mealTag', `data-v="${esc(t)}"`)).join('')}${chip('+ add', false, 'addMealTag', '', 'add')}</div>`
+        : `<p style="margin:8px 0 0"><a href="#" data-act="toggleTags" style="color:var(--accent)" class="hint">+ Tag it (caffeine, alcohol, chocolate…)</a></p>`}
+      <button class="btn block" style="margin-top:12px" data-act="addMeal">Add meal</button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0">
+    <button class="linkrow" data-act="toggleMore" style="width:100%;background:none;border:0;color:var(--ink);font:inherit;padding:14px;text-align:left"><span><b>More about today</b> <span class="hint">(optional)</span></span><span>${ui.more ? '▴' : '▾'}</span></button>
+    ${ui.more ? `<div style="padding:0 14px 14px">${more}</div>` : ''}
+  </div>
+  <p class="hint" style="text-align:center">Feeling a migraine? Tap <b style="color:var(--mig)">+ Migraine</b> below.</p>`;
+}
+
+/* ---------- Insights ---------- */
+function bars(vals, labels) {
+  const mx = Math.max(1, ...vals);
+  return `<div class="bars">${vals.map((v, i) => `<div><span>${v || ''}</span><i style="height:${(v / mx) * 62}px"></i><span>${labels[i]}</span></div>`).join('')}</div>`;
+}
+function resultHTML(r) {
+  const pct = (a, b) => Math.round((a / b) * 100);
+  return `<div class="sig ${r.strong ? 'strong' : ''}"><span class="pill">${r.strong ? 'Stronger signal' : 'Worth watching'}</span>
+    <b class="ttl">${esc(r.label)}</b>
+    <span class="hint">${lagLabel(r.fam, r.lag)}</span><br>
+    A migraine began on <b>${r.a} of ${r.E}</b> days (${pct(r.a, r.E)}%) that followed this, versus <b>${r.c} of ${r.U}</b> (${pct(r.c, r.U)}%) otherwise.${r.also && r.also.length ? `<br><span class="hint">Same pattern for: ${esc(r.also.join(', '))} (these tend to happen together)</span>` : ''}</div>`;
+}
+function viewInsights() {
+  const to = todayStr(), from30 = addDays(to, -29);
+  const a = analyse(), s30 = summary([from30, to]), sAll = summary(['0000-01-01', to]);
+  const last = [...db.migraines].sort((x, y) => (y.date + y.start).localeCompare(x.date + x.start))[0];
+  const since = last ? Math.round((parse(to) - parse(last.date)) / 864e5) : null;
+  const prog = a.ready ? '' : `<div class="card"><h3>Building your picture</h3>
+    <p class="hint" style="margin:0">Patterns need data. I'll start suggesting candidates after at least 14 logged days and 3 migraine days.</p>
+    <div class="progress"><i style="width:${Math.min(100, a.progress.days / 14 * 100)}%"></i></div><p class="hint" style="margin:0">${a.progress.days} / 14 days logged</p>
+    <div class="progress"><i style="width:${Math.min(100, a.progress.attacks / 3 * 100)}%"></i></div><p class="hint" style="margin:0">${a.progress.attacks} / 3 migraine days</p></div>`;
+  return `
+  <div class="top"><h1>Insights</h1></div>
+  ${sampleBanner()}
+  <div class="row" style="margin:6px 0 12px">
+    <div class="stat"><div class="big">${s30.count}</div><div class="hint">migraines, last 30 days</div></div>
+    <div class="stat"><div class="big">${since == null ? '–' : since}</div><div class="hint">days since last one</div></div>
+    <div class="stat"><div class="big">${s30.sev ? s30.sev.toFixed(1) : '–'}</div><div class="hint">avg severity (1–10)</div></div>
+    <div class="stat"><div class="big">${s30.dur ? fmtHrs(s30.dur) : '–'}</div><div class="hint">avg duration</div></div>
+  </div>
+  ${prog}
+  ${a.ready ? `<h2>Possible triggers</h2><div class="card">
+    ${a.results.length ? a.results.map(resultHTML).join('') : '<p style="margin:0">Nothing stands out yet. That is useful too: it means no single thing you track is clearly linked. Keep logging.</p>'}
+    <p class="hint" style="margin:12px 0 0">These are <b>leads, not diagnoses</b>. When many things are compared, some will look linked by chance. A good test: try changing one thing for a couple of weeks and see if the attacks change. Food eaten after your first warning sign is ignored, since cravings can be a symptom rather than a cause.</p></div>` : ''}
+  ${sAll.count ? `<h2>When attacks start</h2><div class="card">
+    <div class="hint">Time of day</div>${bars(sAll.block, ['12–6am', '6–12', '12–6pm', '6pm–12'])}
+    <div class="hint" style="margin-top:14px">Day of week</div>${bars(sAll.wd, DOW.map(x => x[0]))}
+    <p class="hint" style="margin:10px 0 0">Average sleep across all logged nights: <b>${fmtHrs(sAll.sleep)}</b></p></div>` : ''}`;
+}
+
+/* ---------- History ---------- */
+function viewHistory() {
+  const [y, m] = ui.cal.split('-').map(Number), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate();
+  const migDays = new Set(db.migraines.map(x => x.date));
+  const logged = new Set([...Object.keys(db.sleep), ...Object.keys(db.daily), ...db.meals.map(x => x.date)]);
+  let cells = DOW.map(d => `<div class="dow">${d[0]}</div>`).join('') + '<button class="blank"></button>'.repeat(first.getDay());
+  for (let i = 1; i <= n; i++) {
+    const ds = `${y}-${pad(m)}-${pad(i)}`;
+    cells += `<button class="${migDays.has(ds) ? 'm' : logged.has(ds) ? 'logged' : ''} ${ds === todayStr() ? 'today' : ''}" data-act="goDay" data-v="${ds}">${i}</button>`;
+  }
+  const list = [...db.migraines].sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
+  return `
+  <div class="top"><h1>History</h1></div>
+  <div class="card">
+    <div class="sr" style="margin-bottom:10px"><button class="icon" data-act="calShift" data-n="-1">‹</button><b>${MONTHS[m - 1]} ${y}</b><button class="icon" data-act="calShift" data-n="1">›</button></div>
+    <div class="cal">${cells}</div>
+    <p class="hint" style="margin:10px 0 0">Red = migraine · shaded = something logged. Tap a day to open it.</p>
+  </div>
+  <h2>Migraines</h2>
+  <div class="card">${list.length ? list.map(x => { const du = migDuration(x); return `<div class="linkrow" data-act="openMig" data-id="${x.id}" style="cursor:pointer">
+      <div><b>${prettyDate(x.date)}, ${t12(x.start)}</b><div class="hint">${x.ongoing ? 'In progress' : (du ? fmtHrs(du) : 'duration not set')}${x.aura ? ' · aura' : ''}${x.meds ? ' · ' + esc(x.meds) : ''}</div></div>
+      <div class="big" style="color:var(--mig)">${x.severity || '–'}</div></div>`; }).join('') : '<p class="hint" style="margin:0">No migraines logged yet. Tap “+ Migraine” when one starts.</p>'}</div>`;
+}
+
+/* ---------- More / report ---------- */
+function viewMore() {
+  const tagRow = (kind, arr) => `<div class="chips">${arr.map(t => `<button class="chip" data-act="delTag" data-kind="${kind}" data-v="${esc(t)}">${esc(t)} ×</button>`).join('')}</div>`;
+  return `
+  <div class="top"><h1>More</h1></div>
+  ${memoryOnly ? '<div class="banner"><span>Your browser is blocking storage, so entries will be lost when you close this page. Try a normal (non-private) tab.</span></div>' : ''}
+  <div class="card">
+    <div class="linkrow" data-act="report" style="cursor:pointer"><span><b>Doctor report</b><div class="hint">One-page summary of the last 90 days to print or save as PDF</div></span><span>›</span></div>
+    <div class="linkrow" data-act="exportData" style="cursor:pointer"><span><b>Back up my data</b><div class="hint">Downloads a file. Do this every few weeks.</div></span><span>↓</span></div>
+    <div class="linkrow" data-act="importData" style="cursor:pointer"><span><b>Restore from backup</b><div class="hint">Replaces what is on this device</div></span><span>↑</span></div>
+  </div>
+  <h2>Your food tags <span class="hint" style="text-transform:none">(tap to remove)</span></h2><div class="card">${tagRow('food', db.settings.foodTags)}</div>
+  <h2>Your daily factors</h2><div class="card">${tagRow('factors', db.settings.factors)}</div>
+  <h2>Data</h2>
+  <div class="card">
+    <p class="hint" style="margin-top:0">Everything is stored only in this browser on this device. Nothing is sent anywhere.</p>
+    <button class="btn ghost block" data-act="sample">Reload 30 days of sample data</button>
+    <button class="btn danger block" style="margin-top:8px" data-act="erase">Erase all my data</button>
+  </div>
+  <p class="hint">This is a diary and pattern finder, not a medical tool. See a doctor promptly for a sudden “worst ever” headache, headache with fever and stiff neck, weakness, confusion, vision loss, or any attack that feels different from your usual ones.</p>`;
+}
+function viewReport() {
+  const to = todayStr(), from = addDays(to, -89), s = summary([from, to]), a = analyse([from, to]);
+  const mt = ['12–6am', '6am–12', '12–6pm', '6pm–12'].map((l, i) => `${l}: ${s.block[i]}`).join(' · ');
+  return `
+  <div class="top"><h1>Report</h1><span class="noprint"><button class="btn ghost" data-act="tab" data-v="more">Back</button> <button class="btn" data-act="print">Print / PDF</button></span></div>
+  <p class="hint" style="margin-top:0">${prettyDate(from)} to ${prettyDate(to)} · generated from my own diary</p>
+  <div class="card"><div class="row">
+    <div class="stat"><div class="big">${s.count}</div><div class="hint">migraines (${s.days} days)</div></div>
+    <div class="stat"><div class="big">${s.sev ? s.sev.toFixed(1) : '–'}</div><div class="hint">avg severity /10</div></div>
+    <div class="stat"><div class="big">${s.dur ? fmtHrs(s.dur) : '–'}</div><div class="hint">avg duration</div></div>
+    <div class="stat"><div class="big">${s.aura}</div><div class="hint">with aura</div></div>
+  </div>
+  <p style="margin:12px 0 4px"><b>Medication:</b> taken on ${s.medDays} day(s). Helped: ${s.helped.Yes} yes, ${s.helped.Partly} partly, ${s.helped.No} no.</p>
+  <p style="margin:4px 0"><b>Average sleep:</b> ${fmtHrs(s.sleep)} · <b>Onset time:</b> ${mt}</p></div>
+  <h2>Possible triggers in my diary</h2>
+  <div class="card">${a.ready ? (a.results.length ? a.results.slice(0, 5).map(resultHTML).join('') : '<p style="margin:0">No clear pattern found.</p>') : `<p class="hint" style="margin:0">Not enough data yet (${a.progress.days} days logged, ${a.progress.attacks} migraine days).</p>`}</div>
+  <h2>Attacks</h2>
+  <div class="card"><table><tr><th>Date</th><th>Start</th><th>Len</th><th>Sev</th><th>Medication</th></tr>
+  ${s.ms.sort((x, y) => y.date.localeCompare(x.date)).map(m => `<tr><td>${prettyDate(m.date)}</td><td>${t12(m.start)}</td><td>${fmtHrs(migDuration(m))}</td><td>${m.severity || ''}</td><td>${esc(m.meds || '')}${m.helped ? ' (' + m.helped + ')' : ''}</td></tr>`).join('') || '<tr><td colspan="5">None logged</td></tr>'}</table></div>
+  <p class="hint">Patterns are suggestions from self-reported data and are not a diagnosis.</p>`;
+}
+
+/* ---------- Migraine sheet ---------- */
+function newDraft() { return { id: uid(), date: todayStr(), start: nowTime(), ongoing: true, endDate: '', end: '', severity: 0, aura: false, symptoms: [], prodrome: [], prodromeTime: '', meds: '', helped: '', notes: '' }; }
+function sheetHTML() {
+  const d = ui.sheet.draft, existing = db.migraines.some(m => m.id === d.id);
+  const multi = (k, arr) => `<div class="chips">${arr.map(x => chip(x, d[k].includes(x), 'dchip', `data-k="${k}" data-v="${esc(x)}"`)).join('')}</div>`;
+  const extra = `
+      <label class="f">Aura (visual or other warning before the pain)?</label>
+      <div class="chips">${chip(d.aura ? 'Yes, I had aura' : 'No aura', d.aura, 'daura')}</div>
+      <label class="f" style="margin-top:12px">Symptoms</label>${multi('symptoms', SYMPTOMS)}
+      <label class="f" style="margin-top:12px">Early warning signs (before the pain)</label>${multi('prodrome', PRODROME)}
+      <div style="margin-top:10px"><label class="f">When did the first warning sign start? (stops later meals counting as triggers)</label><input type="time" data-d="prodromeTime" value="${d.prodromeTime}"></div>
+      <label class="f" style="margin-top:12px">Medication taken (name, dose, time)</label>
+      <input type="text" data-d="meds" value="${esc(d.meds)}" placeholder="e.g. ibuprofen 400mg at 2pm" autocomplete="off">
+      <label class="f" style="margin-top:12px">Did it help?</label>
+      <div class="chips">${['Yes', 'Partly', 'No'].map(x => chip(x, d.helped === x, 'dset', `data-k="helped" data-v="${x}"`)).join('')}</div>
+      <label class="f" style="margin-top:12px">Notes</label>
+      <textarea data-d="notes" placeholder="Where was the pain? What was going on?">${esc(d.notes)}</textarea>`;
+  return `<div class="sheet"><div class="sheet-in">
+    <div class="sheet-head"><b style="font-size:18px">${existing ? 'Edit migraine' : 'Log a migraine'}</b><button class="icon" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <div class="row"><div><label class="f">Date</label><input type="date" data-d="date" value="${d.date}" max="${todayStr()}"></div>
+      <div><label class="f">Started at</label><input type="time" data-d="start" value="${d.start}"></div></div>
+      <label class="f" style="margin-top:12px">How bad? (1 mild – 10 worst)</label>
+      <div class="scale" style="grid-template-columns:repeat(5,1fr)">${Array.from({ length: 10 }, (_, i) => chip(i + 1, d.severity === i + 1, 'dset', `data-k="severity" data-v="${i + 1}"`, 'mig')).join('')}</div>
+      <label class="f" style="margin-top:12px">Is it still going?</label>
+      <div class="chips">${chip('Yes, still going', d.ongoing, 'dongoing', 'data-v="1"')}${chip('It has ended', !d.ongoing, 'dongoing', 'data-v="0"')}</div>
+      ${d.ongoing ? '' : `<div class="row" style="margin-top:10px"><div><label class="f">Ended on</label><input type="date" data-d="endDate" value="${d.endDate || d.date}"></div><div><label class="f">Ended at</label><input type="time" data-d="end" value="${d.end}"></div></div>`}
+      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:6px">
+        <button class="linkrow" data-act="toggleSheetMore" style="width:100%;background:none;border:0;color:var(--ink);font:inherit;padding:10px 0;text-align:left"><span><b>More details</b> <span class="hint">(optional)</span></span><span>${ui.sheetMore ? '▴' : '▾'}</span></button>
+        ${ui.sheetMore ? extra : ''}
+      </div>
+    </div>
+    <div class="sheet-foot">${existing ? '<button class="btn danger" style="flex:0 0 auto" data-act="delMig">Delete</button>' : ''}<button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn" data-act="saveMig">Save</button></div>
+  </div></div>`;
+}
+
+/* ============================ events ============================ */
+const toggle = (arr, v) => { const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); };
+const A = {
+  tab: el => { ui.tab = el.dataset.v; ui.newMeal.time = nowTime(); window.scrollTo(0, 0); },
+  dateShift: el => { const n = addDays(ui.date, +el.dataset.n); if (n <= todayStr()) ui.date = n; },
+  dateToday: () => { ui.date = todayStr(); },
+  goDay: el => { ui.date = el.dataset.v; ui.tab = 'today'; window.scrollTo(0, 0); },
+  calShift: el => { const [y, m] = ui.cal.split('-').map(Number), d = new Date(y, m - 1 + +el.dataset.n, 1); ui.cal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; },
+  quality: el => { const s = S(ui.date); s.quality = s.quality === +el.dataset.v ? 0 : +el.dataset.v; save(); },
+  stress: el => { const d = DY(ui.date); d.stress = d.stress === +el.dataset.v ? 0 : +el.dataset.v; save(); },
+  exercise: el => { const d = DY(ui.date); d.exercise = d.exercise === el.dataset.v ? '' : el.dataset.v; save(); },
+  factor: el => { const d = DY(ui.date); d.factors = d.factors || []; toggle(d.factors, el.dataset.v); save(); },
+  step: el => { const d = DY(ui.date), k = el.dataset.k; d[k] = Math.max(0, (d[k] || 0) + +el.dataset.dir); save(); },
+  addFactor: () => { const v = (prompt('Add a daily factor (e.g. "Skipped gym")') || '').trim(); if (v && !db.settings.factors.includes(v)) { db.settings.factors.push(v); const d = DY(ui.date); d.factors.push(v); save(); } },
+  addMealTag: () => { const v = (prompt('Add a food tag (e.g. "Red wine")') || '').trim(); if (v && !db.settings.foodTags.includes(v)) { db.settings.foodTags.push(v); ui.newMeal.tags.push(v); save(); } },
+  mealTag: el => toggle(ui.newMeal.tags, el.dataset.v),
+  addMeal: () => {
+    const n = ui.newMeal; if (!n.time) return alert('Pick a time first.');
+    if (!n.text.trim() && !n.tags.length) return alert('Describe what you had, or tag it.');
+    db.meals.push({ id: uid(), date: ui.date, time: n.time, text: n.text.trim(), tags: [...n.tags] }); save();
+    ui.newMeal = { time: nowTime(), text: '', tags: [] };
+  },
+  delMeal: el => { db.meals = db.meals.filter(m => m.id !== el.dataset.id); save(); },
+  openMig: el => { ui.sheetMore = false; const m = el.dataset.id && db.migraines.find(x => x.id === el.dataset.id); ui.sheet = { draft: m ? JSON.parse(JSON.stringify(m)) : newDraft() }; if (!m) ui.sheet.draft.date = ui.tab === 'today' ? ui.date : todayStr(); },
+  closeSheet: () => { ui.sheet = null; },
+  dchip: el => toggle(ui.sheet.draft[el.dataset.k], el.dataset.v),
+  dset: el => { const d = ui.sheet.draft, k = el.dataset.k, v = k === 'severity' ? +el.dataset.v : el.dataset.v; d[k] = d[k] === v ? (k === 'severity' ? 0 : '') : v; },
+  daura: () => { ui.sheet.draft.aura = !ui.sheet.draft.aura; },
+  dongoing: el => { const d = ui.sheet.draft; d.ongoing = el.dataset.v === '1'; if (!d.ongoing && !d.end) { d.end = nowTime(); d.endDate = todayStr(); } },
+  saveMig: () => {
+    const d = ui.sheet.draft;
+    if (!d.date || !d.start) return alert('Please set the date and start time.');
+    if (!d.ongoing && !d.end) return alert('Set when it ended, or mark it as still going.');
+    if (!d.ongoing && !d.endDate) d.endDate = d.date;
+    const i = db.migraines.findIndex(m => m.id === d.id); i < 0 ? db.migraines.push(d) : (db.migraines[i] = d);
+    save(); ui.sheet = null;
+  },
+  delMig: () => { if (confirm('Delete this migraine entry?')) { db.migraines = db.migraines.filter(m => m.id !== ui.sheet.draft.id); save(); ui.sheet = null; } },
+  endNow: el => { const m = db.migraines.find(x => x.id === el.dataset.id); if (m) { m.ongoing = false; m.end = nowTime(); m.endDate = todayStr(); save(); } },
+  delTag: el => { const k = el.dataset.kind === 'food' ? 'foodTags' : 'factors'; db.settings[k] = db.settings[k].filter(x => x !== el.dataset.v); save(); },
+  report: () => { ui.tab = 'report'; window.scrollTo(0, 0); },
+  print: () => window.print(),
+  exportData: () => {
+    const blob = new Blob([JSON.stringify(db, null, 1)], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `migraine-log-${todayStr()}.json`; document.body.appendChild(a); a.click(); a.remove();
+  },
+  importData: () => document.getElementById('importFile').click(),
+  sample: () => { if (confirm('This replaces your current entries with made-up sample data. Continue?')) { db = sampleData(); save(); ui.tab = 'insights'; } },
+  fresh: () => { if (confirm('Remove the sample data and start with an empty diary?')) { db = blankDB(); save(); ui.tab = 'today'; } },
+  toggleMore: () => { ui.more = !ui.more; },
+  toggleSheetMore: () => { ui.sheetMore = !ui.sheetMore; },
+  toggleTags: () => { ui.showTags = true; },
+  mealWord: el => { ui.newMeal.text = ui.newMeal.text === el.dataset.v ? '' : el.dataset.v; },
+  erase: () => { if (confirm('Erase ALL entries on this device? This cannot be undone.')) { db = blankDB(); save(); } },
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || !A[el.dataset.act]) return;
+  e.preventDefault(); A[el.dataset.act](el); render();
+});
+document.addEventListener('change', e => {
+  const f = e.target.dataset.field;
+  if (f) { const [grp, k] = f.split('.'); (grp === 'sleep' ? S : DY)(ui.date)[k] = e.target.value; save(); render(); return; }
+  if (e.target.dataset.d) { ui.sheet.draft[e.target.dataset.d] = e.target.value; render(); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !ui.newMeal.text) { ui.newMeal.time = nowTime(); if (!ui.sheet) render(); } });
+document.addEventListener('input', e => {
+  if (e.target.dataset.d) ui.sheet.draft[e.target.dataset.d] = e.target.value;
+  if (e.target.dataset.nm) ui.newMeal[e.target.dataset.nm] = e.target.value;
+});
+document.getElementById('importFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { const d = JSON.parse(r.result); if (!d.migraines || !d.sleep) throw 0; const b = blankDB(); db = { ...b, ...d, settings: { ...b.settings, ...(d.settings || {}) } }; save(); alert('Backup restored.'); render(); } catch (x) { alert('That file does not look like a backup from this app.'); } };
+  r.readAsText(f); e.target.value = '';
+});
+
+/* ============================ sample data (for trying the app) ============================ */
+function sampleData(seedStart = 58) {
+  let seed = seedStart; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const o = blankDB(), end = addDays(todayStr(), -1); o.sample = true;
+  const hm = h => { h = (h + 24) % 24; return pad(Math.floor(h)) + ':' + pad(Math.floor((h % 1) * 60)); };
+  for (let i = 29; i >= 0; i--) {
+    const d = addDays(end, -i);
+    const short = rnd() < 0.22, skip = rnd() < 0.22;
+    const bedH = short ? 1 + rnd() : 22.7 + rnd() * 1.2, wakeH = short ? 6.3 : 6.8 + rnd() * 1.2;
+    o.sleep[d] = { bed: hm(bedH), wake: hm(wakeH), quality: short ? 2 : 3 + Math.floor(rnd() * 3) };
+    const add = (time, text, tags = []) => o.meals.push({ id: uid(), date: d, time, text, tags });
+    add('08:' + pad(20 + Math.floor(rnd() * 20)), ['Cereal and banana', 'Peanut butter toast', 'Oats and coffee'][Math.floor(rnd() * 3)], rnd() < 0.4 ? ['Caffeine'] : []);
+    if (!skip) add('12:' + pad(30 + Math.floor(rnd() * 30)), ['Paneer wrap', 'Rice and dal', 'Salad and soup'][Math.floor(rnd() * 3)], rnd() < 0.1 ? ['Chocolate'] : []);
+    if (!skip && rnd() < 0.5) add('16:30', 'Fruit and nuts');
+    add('19:' + pad(Math.floor(rnd() * 30)), ['Pasta', 'Curry and rice', 'Grilled paneer and veg'][Math.floor(rnd() * 3)], rnd() < 0.12 ? ['Alcohol'] : []);
+    o.daily[d] = { stress: 1 + Math.floor(rnd() * 5), water: Math.floor(2 + rnd() * 7), caffeine: Math.floor(rnd() * 4), exercise: ['None', 'Light', 'Hard'][Math.floor(rnd() * 3)], factors: [] };
+    const p = 0.04 + (short ? 0.55 : 0) + (skip ? 0.45 : 0);
+    if (rnd() < p) {
+      const sh = skip && !short ? 16 + Math.floor(rnd() * 2) : short ? 9 + Math.floor(rnd() * 4) : 10 + Math.floor(rnd() * 7);
+      o.migraines.push({ id: uid(), date: d, start: pad(sh) + ':15', ongoing: false, endDate: d, end: pad(Math.min(23, sh + 3 + Math.floor(rnd() * 5))) + ':00', severity: 4 + Math.floor(rnd() * 6), aura: rnd() < 0.2, symptoms: ['Light sensitivity'], prodrome: [], prodromeTime: '', meds: rnd() < 0.7 ? 'ibuprofen 400mg' : '', helped: ['Yes', 'Partly', 'No'][Math.floor(rnd() * 3)], notes: '' });
+    }
+  }
+  return o;
+}
+
+render();
+</script>
+</body>
+</html>
