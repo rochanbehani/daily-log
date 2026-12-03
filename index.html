@@ -132,7 +132,7 @@ const fmtHrs = h => h == null ? '–' : `${Math.floor(h)}h ${pad(Math.round((h %
 const t12 = t => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${pad(m)}${h < 12 ? 'am' : 'pm'}`; };
 
 const DEFAULT_FOOD_TAGS = ['Caffeine','Alcohol','Chocolate','Aged cheese','Takeaway / MSG','Sugary','Artificial sweetener','Citrus'];
-const DEFAULT_FACTORS = ['Skipped a meal','Bright light / glare','Strong smells','Travel','Period / hormonal','Weather change','Long screen time','Loud noise','Unwell / cold'];
+const DEFAULT_FACTORS = ['Skipped a meal','Bright light / glare','Strong smells','Travel','Weather change','Long screen time','Loud noise','Unwell / cold'];
 const SYMPTOMS = ['Nausea','Vomiting','Light sensitivity','Sound sensitivity','Throbbing','One-sided','Dizziness'];
 const PRODROME = ['Food cravings','Yawning','Mood change','Neck stiffness','Thirst','Fatigue'];
 
@@ -141,6 +141,8 @@ function blankDB() { return { sleep: {}, daily: {}, meals: [], migraines: [], se
 function migrate(d) {
   const swap = { 'Chicken wrap': 'Paneer wrap', 'Eggs on toast': 'Peanut butter toast', 'Grilled fish and veg': 'Grilled paneer and veg' };
   if (d.settings && d.settings.foodTags) d.settings.foodTags = d.settings.foodTags.filter(t => t !== 'Processed meat');
+  if (d.settings && d.settings.factors) d.settings.factors = d.settings.factors.filter(t => t !== 'Period / hormonal');
+  Object.values(d.daily || {}).forEach(x => { if (x.factors) x.factors = x.factors.filter(t => t !== 'Period / hormonal'); });
   (d.meals || []).forEach(m => { if (m.tags) m.tags = m.tags.filter(t => t !== 'Processed meat'); if (swap[m.text]) m.text = swap[m.text]; });
   return d;
 }
