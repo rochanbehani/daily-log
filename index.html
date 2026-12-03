@@ -137,8 +137,15 @@ const SYMPTOMS = ['Nausea','Vomiting','Light sensitivity','Sound sensitivity','T
 const PRODROME = ['Food cravings','Yawning','Mood change','Neck stiffness','Thirst','Fatigue'];
 
 function blankDB() { return { sleep: {}, daily: {}, meals: [], migraines: [], settings: { foodTags: [...DEFAULT_FOOD_TAGS], factors: [...DEFAULT_FACTORS] } }; }
+// Clean up entries saved by earlier versions (no processed meat, vegetarian sample meals).
+function migrate(d) {
+  const swap = { 'Chicken wrap': 'Paneer wrap', 'Eggs on toast': 'Peanut butter toast', 'Grilled fish and veg': 'Grilled paneer and veg' };
+  if (d.settings && d.settings.foodTags) d.settings.foodTags = d.settings.foodTags.filter(t => t !== 'Processed meat');
+  (d.meals || []).forEach(m => { if (m.tags) m.tags = m.tags.filter(t => t !== 'Processed meat'); if (swap[m.text]) m.text = swap[m.text]; });
+  return d;
+}
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); const b = blankDB(); return { ...b, ...d, settings: { ...b.settings, ...(d.settings || {}) } }; } } catch (e) {}
+  try { const raw = localStorage.getItem(KEY); if (raw) { const d = migrate(JSON.parse(raw)); const b = blankDB(); return { ...b, ...d, settings: { ...b.settings, ...(d.settings || {}) } }; } } catch (e) {}
   const demo = sampleData(); demo.sample = true; return demo;
 }
 let memoryOnly = false;
@@ -574,7 +581,7 @@ document.addEventListener('input', e => {
 document.getElementById('importFile').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { const d = JSON.parse(r.result); if (!d.migraines || !d.sleep) throw 0; const b = blankDB(); db = { ...b, ...d, settings: { ...b.settings, ...(d.settings || {}) } }; save(); alert('Backup restored.'); render(); } catch (x) { alert('That file does not look like a backup from this app.'); } };
+  r.onload = () => { try { const d = JSON.parse(r.result); if (!d.migraines || !d.sleep) throw 0; migrate(d); const b = blankDB(); db = { ...b, ...d, settings: { ...b.settings, ...(d.settings || {}) } }; save(); alert('Backup restored.'); render(); } catch (x) { alert('That file does not look like a backup from this app.'); } };
   r.readAsText(f); e.target.value = '';
 });
 
