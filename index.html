@@ -344,7 +344,7 @@ function viewToday() {
       <div><label class="f">Went to bed last night</label><input type="time" data-field="sleep.bed" value="${esc(s.bed || '')}"></div>
       <div><label class="f">Woke up this morning</label><input type="time" data-field="sleep.wake" value="${esc(s.wake || '')}"></div>
     </div>
-    <p style="margin:10px 0 0">${hrs == null ? '<span class="hint">Fill in both times and I’ll work out the hours.</span>' : '<b>' + fmtHrs(hrs) + '</b> of sleep'}</p>
+    <p id="sleepHrs" style="margin:10px 0 0">${hrs == null ? '<span class="hint">Fill in both times and I’ll work out the hours.</span>' : '<b>' + fmtHrs(hrs) + '</b> of sleep'}</p>
   </div>
 
   <h2>2 · Meals</h2>
@@ -572,8 +572,17 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const f = e.target.dataset.field;
-  if (f) { const [grp, k] = f.split('.'); (grp === 'sleep' ? S : DY)(ui.date)[k] = e.target.value; save(); render(); return; }
-  if (e.target.dataset.d) { ui.sheet.draft[e.target.dataset.d] = e.target.value; render(); }
+  // No full redraw here: on iPhone a time picker fires 'change' while the wheel is still turning,
+  // and redrawing would destroy the input and close the picker.
+  if (f) {
+    const [grp, k] = f.split('.'); (grp === 'sleep' ? S : DY)(ui.date)[k] = e.target.value; save();
+    if (grp === 'sleep') {
+      const h = sleepHours(db.sleep[ui.date]), el = document.getElementById('sleepHrs');
+      if (el) el.innerHTML = h == null ? '<span class="hint">Fill in both times and I’ll work out the hours.</span>' : '<b>' + fmtHrs(h) + '</b> of sleep';
+    }
+    return;
+  }
+  if (e.target.dataset.d) ui.sheet.draft[e.target.dataset.d] = e.target.value;
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !ui.newMeal.text) { ui.newMeal.time = nowTime(); if (!ui.sheet) render(); } });
 document.addEventListener('input', e => {
