@@ -63,7 +63,7 @@ textarea{resize:vertical;min-height:70px}
 .stat .hint{margin-top:2px}
 .meal{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .meal:last-child{border-bottom:0}
-.meal .t{font-variant-numeric:tabular-nums;color:var(--muted);min-width:46px}
+.meal .t{font-variant-numeric:tabular-nums;color:var(--muted);min-width:66px;flex:0 0 66px;white-space:nowrap}
 .meal .x{margin-left:auto;border:0;background:none;color:var(--muted);font-size:20px;padding:0 6px}
 .tag{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 7px;font-size:12px;margin:3px 4px 0 0;color:var(--muted)}
 .banner{background:var(--mig-soft);border:1px solid var(--mig);border-radius:14px;padding:12px;margin:8px 0;display:flex;gap:10px;align-items:center}
@@ -271,7 +271,7 @@ function summary(range) {
 }
 
 /* ============================ state / ui ============================ */
-const ui = { more: false, sheetMore: false, showTags: false, tab: 'today', date: todayStr(), sheet: null, cal: todayStr().slice(0, 7), newMeal: { time: nowTime(), text: '', tags: [] } };
+const ui = { more: false, sheetMore: false, showTags: false, tab: 'today', date: todayStr(), sheet: null, cal: todayStr().slice(0, 7), newMeal: { time: nowTime(), type: '', text: '', tags: [] } };
 const app = document.getElementById('app');
 const S = d => db.sleep[d] || (db.sleep[d] = {});
 const DY = d => db.daily[d] || (db.daily[d] = { factors: [] });
@@ -340,11 +340,12 @@ function viewToday() {
 
   <h2>2 · Meals</h2>
   <div class="card">
-    ${meals.length ? meals.map(m => `<div class="meal"><div class="t">${t12(m.time)}</div><div>${esc(m.text) || '<span class="hint">(no description)</span>'}<div>${(m.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></div><button class="x" data-act="delMeal" data-id="${m.id}" aria-label="Delete">×</button></div>`).join('') : '<p class="hint" style="margin:0 0 4px">Nothing logged yet today. Add each meal or snack when you have it.</p>'}
+    ${meals.length ? meals.map(m => `<div class="meal"><div class="t">${t12(m.time)}</div><div>${m.type ? '<b>' + esc(m.type) + '</b>' + (m.text ? ' · ' : '') : ''}${esc(m.text) || (m.type ? '' : '<span class="hint">(no description)</span>')}<div>${(m.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></div><button class="x" data-act="delMeal" data-id="${m.id}" aria-label="Delete">×</button></div>`).join('') : '<p class="hint" style="margin:0 0 4px">Nothing logged yet today. Add each meal or snack when you have it.</p>'}
     <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px">
-      <div class="chips" style="margin-bottom:10px">${['Breakfast', 'Lunch', 'Dinner', 'Snack'].map(w => chip(w, nm.text === w, 'mealWord', `data-v="${w}"`)).join('')}</div>
-      <div class="row"><div style="flex:0 0 118px"><input type="time" data-nm="time" value="${esc(nm.time)}" aria-label="Time"></div>
-      <div><input type="text" data-nm="text" value="${esc(nm.text)}" placeholder="What did you have?" autocomplete="off" aria-label="Description"></div></div>
+      <div class="row" style="align-items:flex-end"><div style="flex:0 0 118px"><label class="f">Time</label><input type="time" data-nm="time" value="${esc(nm.time)}"></div>
+      <div><label class="f">Which meal? (optional)</label><div class="chips">${['Breakfast', 'Lunch', 'Dinner', 'Snack'].map(w => chip(w, nm.type === w, 'mealWord', `data-v="${w}"`)).join('')}</div></div></div>
+      <label class="f" style="margin-top:12px">What did you eat or drink?</label>
+      <textarea data-nm="text" rows="2" placeholder="e.g. dal, rice, salad and a cup of tea">${esc(nm.text)}</textarea>
       ${ui.showTags ? `<div class="chips" style="margin-top:10px">${db.settings.foodTags.map(t => chip(t, nm.tags.includes(t), 'mealTag', `data-v="${esc(t)}"`)).join('')}${chip('+ add', false, 'addMealTag', '', 'add')}</div>`
         : `<p style="margin:8px 0 0"><a href="#" data-act="toggleTags" style="color:var(--accent)" class="hint">+ Tag it (caffeine, alcohol, chocolate…)</a></p>`}
       <button class="btn block" style="margin-top:12px" data-act="addMeal">Add meal</button>
@@ -519,9 +520,9 @@ const A = {
   mealTag: el => toggle(ui.newMeal.tags, el.dataset.v),
   addMeal: () => {
     const n = ui.newMeal; if (!n.time) return alert('Pick a time first.');
-    if (!n.text.trim() && !n.tags.length) return alert('Describe what you had, or tag it.');
-    db.meals.push({ id: uid(), date: ui.date, time: n.time, text: n.text.trim(), tags: [...n.tags] }); save();
-    ui.newMeal = { time: nowTime(), text: '', tags: [] };
+    if (!n.text.trim()) return alert('Write what you ate or drank, e.g. “dal, rice and salad”.');
+    db.meals.push({ id: uid(), date: ui.date, time: n.time, type: n.type, text: n.text.trim(), tags: [...n.tags] }); save();
+    ui.newMeal = { time: nowTime(), type: '', text: '', tags: [] };
   },
   delMeal: el => { db.meals = db.meals.filter(m => m.id !== el.dataset.id); save(); },
   openMig: el => { ui.sheetMore = false; const m = el.dataset.id && db.migraines.find(x => x.id === el.dataset.id); ui.sheet = { draft: m ? JSON.parse(JSON.stringify(m)) : newDraft() }; if (!m) ui.sheet.draft.date = ui.tab === 'today' ? ui.date : todayStr(); },
@@ -553,7 +554,7 @@ const A = {
   toggleMore: () => { ui.more = !ui.more; },
   toggleSheetMore: () => { ui.sheetMore = !ui.sheetMore; },
   toggleTags: () => { ui.showTags = true; },
-  mealWord: el => { ui.newMeal.text = ui.newMeal.text === el.dataset.v ? '' : el.dataset.v; },
+  mealWord: el => { ui.newMeal.type = ui.newMeal.type === el.dataset.v ? '' : el.dataset.v; },
   erase: () => { if (confirm('Erase ALL entries on this device? This cannot be undone.')) { db = blankDB(); save(); } },
 };
 document.addEventListener('click', e => {
@@ -587,11 +588,11 @@ function sampleData(seedStart = 58) {
     const short = rnd() < 0.22, skip = rnd() < 0.22;
     const bedH = short ? 1 + rnd() : 22.7 + rnd() * 1.2, wakeH = short ? 6.3 : 6.8 + rnd() * 1.2;
     o.sleep[d] = { bed: hm(bedH), wake: hm(wakeH), quality: short ? 2 : 3 + Math.floor(rnd() * 3) };
-    const add = (time, text, tags = []) => o.meals.push({ id: uid(), date: d, time, text, tags });
-    add('08:' + pad(20 + Math.floor(rnd() * 20)), ['Cereal and banana', 'Peanut butter toast', 'Oats and coffee'][Math.floor(rnd() * 3)], rnd() < 0.4 ? ['Caffeine'] : []);
-    if (!skip) add('12:' + pad(30 + Math.floor(rnd() * 30)), ['Paneer wrap', 'Rice and dal', 'Salad and soup'][Math.floor(rnd() * 3)], rnd() < 0.1 ? ['Chocolate'] : []);
-    if (!skip && rnd() < 0.5) add('16:30', 'Fruit and nuts');
-    add('19:' + pad(Math.floor(rnd() * 30)), ['Pasta', 'Curry and rice', 'Grilled paneer and veg'][Math.floor(rnd() * 3)], rnd() < 0.12 ? ['Alcohol'] : []);
+    const add = (time, text, tags = [], type = '') => o.meals.push({ id: uid(), date: d, time, type, text, tags });
+    add('08:' + pad(20 + Math.floor(rnd() * 20)), ['Cereal and banana', 'Peanut butter toast', 'Oats and coffee'][Math.floor(rnd() * 3)], rnd() < 0.4 ? ['Caffeine'] : [], 'Breakfast');
+    if (!skip) add('12:' + pad(30 + Math.floor(rnd() * 30)), ['Paneer wrap', 'Rice and dal', 'Salad and soup'][Math.floor(rnd() * 3)], rnd() < 0.1 ? ['Chocolate'] : [], 'Lunch');
+    if (!skip && rnd() < 0.5) add('16:30', 'Fruit and nuts', [], 'Snack');
+    add('19:' + pad(Math.floor(rnd() * 30)), ['Pasta', 'Curry and rice', 'Grilled paneer and veg'][Math.floor(rnd() * 3)], rnd() < 0.12 ? ['Alcohol'] : [], 'Dinner');
     o.daily[d] = { stress: 1 + Math.floor(rnd() * 5), water: Math.floor(2 + rnd() * 7), caffeine: Math.floor(rnd() * 4), exercise: ['None', 'Light', 'Hard'][Math.floor(rnd() * 3)], factors: [] };
     const p = 0.04 + (short ? 0.55 : 0) + (skip ? 0.45 : 0);
     if (rnd() < p) {
